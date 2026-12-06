@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Grace Mali Mali — Kenyan Retail POS & Profit Suite</title>
+  <style>
+    :root {
+      --bg-dark: #090d16;
+      --bg-panel: rgba(17, 24, 39, 0.78);
+      --bg-card: rgba(30, 41, 59, 0.68);
+      --border: rgba(255, 255, 255, 0.11);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-2: #38bdf8;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background: radial-gradient(circle at top left, #13253a, var(--bg-dark) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .app { max-width: 1120px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; background: var(--bg-panel); border: 1px solid var(--border);
+      padding: 16px 20px; border-radius: 16px; margin-bottom: 16px;
+    }
+    .brand h1 { font-size: 1.35rem; color: var(--accent); }
+    .brand p { font-size: 0.85rem; color: var(--muted); }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button, input, select {
+      background: var(--bg-card); color: var(--text); border: 1px solid var(--border);
+      padding: 9px 12px; border-radius: 10px; font-size: 0.9rem;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: var(--accent); color: #052e16; border: none; }
+    button.warn { background: var(--warn); color: #1c1917; border: none; }
+    button.danger { background: var(--danger); color: #fff; border: none; }
+    .grid-4 {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px; margin-bottom: 16px;
+    }
+    .kpi {
+      background: var(--bg-panel); border: 1px solid var(--border);
+      padding: 16px; border-radius: 14px;
+    }
+    .kpi .label { font-size: 0.8rem; color: var(--muted); }
+    .kpi .val { font-size: 1.4rem; font-weight: 700; margin-top: 6px; }
+    .progress-wrap { background: rgba(255,255,255,0.08); height: 10px; border-radius: 999px; overflow: hidden; margin-top: 8px; }
+    .progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.3s; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .tabs button.active { background: var(--accent-2); color: #082f49; border: none; }
+    .panel {
+      background: var(--bg-panel); border: 1px solid var(--border);
+      padding: 18px; border-radius: 16px; margin-bottom: 16px;
+    }
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .chip { font-size: 0.8rem; padding: 5px 10px; border-radius: 999px; background: rgba(56,189,248,0.15); border: 1px solid rgba(56,189,248,0.35); cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+    .low { background: rgba(239,68,68,0.2); color: #fca5a5; }
+    .ok { background: rgba(16,185,129,0.2); color: #6ee7b7; }
+    .hidden { display: none; }
+    .receipt-box {
+      background: #0f172a; border: 1px dashed var(--accent);
+      padding: 14px; border-radius: 12px; white-space: pre-wrap; font-family: monospace; font-size: 0.85rem; margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <h1>Grace Mali Mali</h1>
+      <p id="modeBanner">Offline-First Retail POS • Owner Mode</p>
+    </div>
+    <div class="controls">
+      <button id="netToggle" onclick="toggleOffline()">🟢 Online</button>
+      <button onclick="switchRole()">🔐 Role Switch</button>
+      <button onclick="exportData()">💾 Backup JSON</button>
+    </div>
+  </header>
+
+  <div class="grid-4">
+    <div class="kpi">
+      <div class="label">Today's Sales</div>
+      <div class="val" id="kpiSales">KES 0</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Today's Expenses</div>
+      <div class="val" id="kpiExpenses">KES 0</div>
+    </div>
+    <div class="kpi">
+      <div class="label">True Net Profit</div>
+      <div class="val" id="kpiProfit" style="color:var(--accent)">KES 0</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Daily Profit Goal (<span id="goalTargetLabel">2,000</span>)</div>
+      <div class="val" id="kpiGoalPct">0%</div>
+      <div class="progress-wrap"><div class="progress-bar" id="goalBar" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="active" onclick="showTab('pos', this)">🛒 POS & Sales</button>
+    <button onclick="showTab('stock', this)">📦 Stock & Restock</button>
+    <button onclick="showTab('expenses', this)">💸 Expenses</button>
+    <button onclick="showTab('deni', this)">📒 Deni Ledger</button>
+    <button onclick="showTab('analytics', this)">📊 7-Day & Goal</button>
+  </div>
+
+  <!-- POS TAB -->
+  <section id="tab-pos" class="panel">
+    <h2>Quick Bargaining Sale</h2>
+    <p style="color:var(--muted);font-size:0.85rem;margin-bottom:10px;">Tap a saved bargaining price chip or type any agreed KES price.</p>
+    <div class="chips" id="bargainChips"></div>
+    <div class="form-row">
+      <select id="saleItem" onchange="renderBargainChips()"></select>
+      <input type="number" id="saleQty" value="1" min="1" placeholder="Qty" />
+      <input type="number" id="salePrice" placeholder="Agreed Price (KES)" />
+      <select id="salePayment">
+        <option value="Cash">Cash</option>
+        <option value="M-Pesa">M-Pesa</option>
+        <option value="Deni">Deni (Credit)</option>
+      </select>
+      <input type="text" id="saleCustomer" placeholder="Customer Name (for Deni)" />
+      <button class="primary" onclick="recordSale()">Record Sale</button>
+    </div>
+
+    <div id="receiptArea" class="hidden">
+      <div class="receipt-box" id="receiptText"></div>
+      <div style="margin-top:8px;display:flex;gap:8px;">
+        <button class="primary" onclick="shareReceiptWhatsApp()">📲 Share Receipt on WhatsApp</button>
+      </div>
+    </div>
+
+    <h3 style="margin-top:18px;margin-bottom:8px;">Recent Sales</h3>
+    <table>
+      <thead><tr><th>Item</th><th>Qty</th><th>Sold @</th><th>Total</th><th>Est. Profit</th><th>Pay</th></tr></thead>
+      <tbody id="salesTable"></tbody>
+    </table>
+  </section>
+
+  <!-- STOCK TAB -->
+  <section id="tab-stock" class="panel hidden">
+    <h2>Malimali Stock Inventory</h2>
+    <div class="form-row" style="margin-top:10px;">
+      <input type="text" id="newProdName" placeholder="Item Name (e.g. Mara Moja)" />
+      <input type="number" id="newProdCost" placeholder="Unit Cost (KES)" />
+      <input type="number" id="newProdPrice" placeholder="Default Price (KES)" />
+      <input type="number" id="newProdQty" placeholder="Opening Stock" />
+      <button class="primary" onclick="addProduct()">+ Add Stock Item</button>
+    </div>
+    <table>
+      <thead><tr><th>Item</th><th>Cost</th><th>Default Price</th><th>In Stock</th><th>Status</th><th>Quick Action</th></tr></thead>
+      <tbody id="stockTable"></tbody>
+    </table>
+  </section>
+
+  <!-- EXPENSES TAB -->
+  <section id="tab-expenses" class="panel hidden">
+    <h2>Daily Shop Expenses</h2>
+    <div class="form-row" style="margin-top:10px;">
+      <input type="text" id="expDesc" placeholder="Expense (e.g. Lunch, Fare, Bag)" />
+      <input type="number" id="expAmount" placeholder="Amount (KES)" />
+      <button class="warn" onclick="addExpense()">Log Expense</button>
+    </div>
+    <table>
+      <thead><tr><th>Description</th><th>Amount (KES)</th></tr></thead>
+      <tbody id="expensesTable"></tbody>
+    </table>
+  </section>
+
+  <!-- DENI TAB -->
+  <section id="tab-deni" class="panel hidden">
+    <h2>Customer Deni (Credit) Ledger</h2>
+    <table>
+      <thead><tr><th>Customer</th><th>Item</th><th>Balance (KES)</th><th>Actions</th></tr></thead>
+      <tbody id="deniTable"></tbody>
+    </table>
+  </section>
+
+  <!-- ANALYTICS TAB -->
+  <section id="tab-analytics" class="panel hidden">
+    <h2>Daily Profit Goal & 7-Day Trend</h2>
+    <div class="form-row" style="margin-top:10px;">
+      <input type="number" id="goalInput" placeholder="Set Daily Net Profit Goal (KES)" />
+      <button class="primary" onclick="updateGoal()">Save Goal</button>
+    </div>
+    <svg id="chartSvg" viewBox="0 0 600 220" style="width:100%;max-height:240px;background:#0f172a;border-radius:12px;padding:10px;"></svg>
+  </section>
+</div>
+
+<script>
+const OWNER_PIN = "2540";
+const STORAGE_KEY = "grace_malimali_v1";
+
+const defaultState = {
+  role: "Owner",
+  offline: false,
+  dailyGoal: 2000,
+  products: [
+    { id: 1, name: "Mara Moja", cost: 220, price: 360, qty: 18 },
+    { id: 2, name: "Cargo Jogger Pants", cost: 450, price: 750, qty: 10 },
+    { id: 3, name: "Canvas Crossbody Sling Bag", cost: 320, price: 550, qty: 4 },
+    { id: 4, name: "Vintage Denim Jacket", cost: 650, price: 1100, qty: 6 },
+    { id: 5, name: "Ankle Socks (Pair)", cost: 50, price: 100, qty: 25 },
+    { id: 6, name: "Suede Loafers", cost: 700, price: 1200, qty: 3 }
+  ],
+  bargainHistory: {
+    "Mara Moja": [360, 370, 350]
+  },
+  sales: [],
+  expenses: [],
+  deni: [],
+  lastReceipt: ""
+};
+
+let state = loadState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? { ...defaultState, ...JSON.parse(raw) } : structuredClone(defaultState);
+  } catch {
+    return structuredClone(defaultState);
+  }
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  renderAll();
+}
+
+function showTab(name, btn) {
+  document.querySelectorAll("section.panel").forEach(s => s.classList.add("hidden"));
+  document.getElementById("tab-" + name).classList.remove("hidden");
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+}
+
+function toggleOffline() {
+  state.offline = !state.offline;
+  saveState();
+}
+
+function switchRole() {
+  if (state.role === "Owner") {
+    state.role = "Attendant";
+    saveState();
+  } else {
+    const pin = prompt("Enter 4-digit Owner PIN (default 2540):");
+    if (pin === OWNER_PIN) {
+      state.role = "Owner";
+      saveState();
+    } else {
+      alert("Incorrect PIN.");
+    }
+  }
+}
+
+function renderBargainChips() {
+  const select = document.getElementById("saleItem");
+  const itemName = select.value;
+  const prod = state.products.find(p => p.name === itemName);
+  const priceInput = document.getElementById("salePrice");
+  if (prod && !priceInput.dataset.manual) priceInput.value = prod.price;
+
+  const chips = state.bargainHistory[itemName] || (prod ? [prod.price] : []);
+  const container = document.getElementById("bargainChips");
+  container.innerHTML = "";
+  chips.forEach(p => {
+    const el = document.createElement("span");
+    el.className = "chip";
+    el.textContent = `KES ${p}`;
+    el.onclick = () => {
+      document.getElementById("salePrice").value = p;
+      document.getElementById("salePrice").dataset.manual = "1";
+    };
+    container.appendChild(el);
+  });
+}
+
+function recordSale() {
+  const itemName = document.getElementById("saleItem").value;
+  const qty = Math.max(1, Number(document.getElementById("saleQty").value || 1));
+  const prod = state.products.find(p => p.name === itemName);
+  if (!prod) return;
+  const soldPrice = Number(document.getElementById("salePrice").value || prod.price);
+  const payment = document.getElementById("salePayment").value;
+  const customer = document.getElementById("saleCustomer").value.trim() || "Walk-in Customer";
+
+  if (prod.qty < qty) {
+    alert(`Only ${prod.qty} left in stock for ${prod.name}.`);
+    return;
+  }
+
+  prod.qty -= qty;
+  const total = soldPrice * qty;
+  const profit = (soldPrice - prod.cost) * qty;
+
+  state.bargainHistory[itemName] = state.bargainHistory[itemName] || [];
+  if (!state.bargainHistory[itemName].includes(soldPrice)) {
+    state.bargainHistory[itemName].unshift(soldPrice);
+    state.bargainHistory[itemName] = state.bargainHistory[itemName].slice(0, 5);
+  }
+
+  state.sales.unshift({
+    id: Date.now(),
+    item: itemName,
+    qty,
+    price: soldPrice,
+    total,
+    profit,
+    payment,
+    customer,
+    date: new Date().toISOString().slice(0, 10)
+  });
+
+  if (payment === "Deni") {
+    state.deni.unshift({
+      id: Date.now() + 1,
+      customer,
+      item: `${itemName} x${qty}`,
+      balance: total
+    });
+  }
+
+  state.lastReceipt =
+`GRACE MALI MALI RECEIPT
+Customer: ${customer}
+Item: ${itemName} x${qty}
+Price: KES ${soldPrice} each
+Total: KES ${total} (${payment})
+Thank you for shopping with us!`;
+
+  document.getElementById("salePrice").dataset.manual = "";
+  document.getElementById("saleCustomer").value = "";
+  saveState();
+}
+
+function shareReceiptWhatsApp() {
+  if (!state.lastReceipt) return;
+  const url = "https://wa.me/?text=" + encodeURIComponent(state.lastReceipt);
+  window.open(url, "_blank");
+}
+
+function addProduct() {
+  const name = document.getElementById("newProdName").value.trim();
+  const cost = Number(document.getElementById("newProdCost").value || 0);
+  const price = Number(document.getElementById("newProdPrice").value || 0);
+  const qty = Number(document.getElementById("newProdQty").value || 0);
+  if (!name || price <= 0) return;
+  state.products.push({ id: Date.now(), name, cost, price, qty });
+  document.getElementById("newProdName").value = "";
+  document.getElementById("newProdCost").value = "";
+  document.getElementById("newProdPrice").value = "";
+  document.getElementById("newProdQty").value = "";
+  saveState();
+}
+
+function restockItem(id, addQty) {
+  const p = state.products.find(x => x.id === id);
+  if (!p) return;
+  p.qty += addQty;
+  saveState();
+}
+
+function addExpense() {
+  const desc = document.getElementById("expDesc").value.trim();
+  const amount = Number(document.getElementById("expAmount").value || 0);
+  if (!desc || amount <= 0) return;
+  state.expenses.unshift({
+    id: Date.now(),
+    desc,
+    amount,
+    date: new Date().toISOString().slice(0, 10)
+  });
+  document.getElementById("expDesc").value = "";
+  document.getElementById("expAmount").value = "";
+  saveState();
+}
+
+function payDeni(id) {
+  const entry = state.deni.find(d => d.id === id);
+  if (!entry) return;
+  const amt = Number(prompt(`Enter repayment amount for ${entry.customer} (Balance: KES ${entry.balance}):`, entry.balance));
+  if (!amt || amt <= 0) return;
+  entry.balance = Math.max(0, entry.balance - amt);
+  state.sales.unshift({
+    id: Date.now(),
+    item: `Deni Paid (${entry.customer})`,
+    qty: 1,
+    price: amt,
+    total: amt,
+    profit: 0,
+    payment: "M-Pesa",
+    customer: entry.customer,
+    date: new Date().toISOString().slice(0, 10)
+  });
+  if (entry.balance === 0) {
+    state.deni = state.deni.filter(d => d.id !== id);
+  }
+  saveState();
+}
+
+function updateGoal() {
+  const g = Number(document.getElementById("goalInput").value || 0);
+  if (g > 0) {
+    state.dailyGoal = g;
+    saveState();
+  }
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `grace-malimali-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+
+function renderAll() {
+  const today = new Date().toISOString().slice(0, 10);
+  const todaySales = state.sales.filter(s => s.date === today);
+  const todayExp = state.expenses.filter(e => e.date === today);
+
+  const salesSum = todaySales.reduce((acc, s) => acc + s.total, 0);
+  const grossProfit = todaySales.reduce((acc, s) => acc + s.profit, 0);
+  const expSum = todayExp.reduce((acc, e) => acc + e.amount, 0);
+  const netProfit = grossProfit - expSum;
+
+  document.getElementById("kpiSales").textContent = `KES ${salesSum.toLocaleString()}`;
+  document.getElementById("kpiExpenses").textContent = `KES ${expSum.toLocaleString()}`;
+  document.getElementById("kpiProfit").textContent = `KES ${netProfit.toLocaleString()}`;
+  document.getElementById("goalTargetLabel").textContent = state.dailyGoal.toLocaleString();
+
+  const pct = Math.max(0, Math.min(100, Math.round((netProfit / Math.max(1, state.dailyGoal)) * 100)));
+  document.getElementById("kpiGoalPct").textContent = `${pct}%`;
+  document.getElementById("goalBar").style.width = `${pct}%`;
+
+  document.getElementById("netToggle").textContent = state.offline ? "🟡 Offline (Queued)" : "🟢 Online";
+  document.getElementById("modeBanner").textContent =
+    `Offline-First Retail POS • ${state.role} Mode${state.offline ? " • Local Queue Active" : ""}`;
+
+  // Product dropdown
+  const select = document.getElementById("saleItem");
+  const prevVal = select.value;
+  select.innerHTML = state.products.map(p => `<option value="${p.name}">${p.name} (${p.qty} left)</option>`).join("");
+  if (prevVal && state.products.some(p => p.name === prevVal)) select.value = prevVal;
+  renderBargainChips();
+
+  // Receipt
+  const receiptArea = document.getElementById("receiptArea");
+  if (state.lastReceipt) {
+    receiptArea.classList.remove("hidden");
+    document.getElementById("receiptText").textContent = state.lastReceipt;
+  }
+
+  // Sales table (hide profit in Attendant mode)
+  const hideProfit = state.role === "Attendant";
+  document.getElementById("salesTable").innerHTML = state.sales.slice(0, 15).map(s => `
+    <tr>
+      <td>${s.item}</td>
+      <td>${s.qty}</td>
+      <td>KES ${s.price}</td>
+      <td>KES ${s.total.toLocaleString()}</td>
+      <td>${hideProfit ? "🔒" : "KES " + s.profit.toLocaleString()}</td>
+      <td>${s.payment}</td>
+    </tr>
+  `).join("");
+
+  // Stock table
+  document.getElementById("stockTable").innerHTML = state.products.map(p => {
+    const isLow = p.qty <= 5;
+    return `
+      <tr>
+        <td>${p.name}</td>
+        <td>${hideProfit ? "🔒" : "KES " + p.cost}</td>
+        <td>KES ${p.price}</td>
+        <td>${p.qty}</td>
+        <td><span class="badge ${isLow ? "low" : "ok"}">${isLow ? "Low Stock" : "In Stock"}</span></td>
+        <td><button onclick="restockItem(${p.id}, 5)">+5 Restock</button></td>
+      </tr>
+    `;
+  }).join("");
+
+  // Expenses table
+  document.getElementById("expensesTable").innerHTML = state.expenses.map(e => `
+    <tr><td>${e.desc}</td><td>KES ${e.amount.toLocaleString()}</td></tr>
+  `).join("");
+
+  // Deni table
+  document.getElementById("deniTable").innerHTML = state.deni.length
+    ? state.deni.map(d => `
+        <tr>
+          <td>${d.customer}</td>
+          <td>${d.item}</td>
+          <td>KES ${d.balance.toLocaleString()}</td>
+          <td><button class="primary" onclick="payDeni(${d.id})">Record Payment</button></td>
+        </tr>
+      `).join("")
+    : `<tr><td colspan="4" style="color:var(--muted)">No pending Deni balances.</td></tr>`;
+
+  // Simple 7-day SVG bar chart
+  const svg = document.getElementById("chartSvg");
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
+    const dayTotal = state.sales.filter(s => s.date === d).reduce((a, b) => a + b.total, 0);
+    days.push({ label: d.slice(5), val: dayTotal });
+  }
+  const maxVal = Math.max(1000, ...days.map(x => x.val));
+  svg.innerHTML = days.map((d, idx) => {
+    const barH = Math.round((d.val / maxVal) * 140);
+    const x = 35 + idx * 80;
+    const y = 175 - barH;
+    return `
+      <rect x="${x}" y="${y}" width="44" height="${barH}" rx="6" fill="#10b981" />
+      <text x="${x + 22}" y="198" fill="#94a3b8" font-size="11" text-anchor="middle">${d.label}</text>
+      <text x="${x + 22}" y="${Math.max(16, y - 6)}" fill="#f8fafc" font-size="10" text-anchor="middle">${d.val}</text>
+    `;
+  }).join("");
+}
+
+renderAll();
+</script>
+</body>
+    </html>
