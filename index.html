@@ -264,11 +264,17 @@ function renderBargainChips() {
   const itemName = select.value;
   const prod = state.products.find(p => p.name === itemName);
   const priceInput = document.getElementById("salePrice");
-  if (prod && !priceInput.dataset.manual) priceInput.value = prod.price;
-
-  const chips = state.bargainHistory[itemName] || (prod ? [prod.price] : []);
   const container = document.getElementById("bargainChips");
   container.innerHTML = "";
+
+  if (!prod) {
+    if (!priceInput.dataset.manual) priceInput.value = "";
+    return;
+  }
+
+  if (!priceInput.dataset.manual) priceInput.value = prod.price;
+
+  const chips = state.bargainHistory[itemName] || [prod.price];
   chips.forEach(p => {
     const el = document.createElement("span");
     el.className = "chip";
@@ -282,6 +288,10 @@ function renderBargainChips() {
 }
 
 function recordSale() {
+  if (!state.products.length) {
+    alert("Add a stock item in the Stock & Restock tab first.");
+    return;
+  }
   const itemName = document.getElementById("saleItem").value;
   const qty = Math.max(1, Number(document.getElementById("saleQty").value || 1));
   const prod = state.products.find(p => p.name === itemName);
@@ -446,7 +456,9 @@ function renderAll() {
   // Product dropdown
   const select = document.getElementById("saleItem");
   const prevVal = select.value;
-  select.innerHTML = state.products.map(p => `<option value="${p.name}">${p.name} (${p.qty} left)</option>`).join("");
+  select.innerHTML = state.products.length
+    ? state.products.map(p => `<option value="${p.name}">${p.name} (${p.qty} left)</option>`).join("")
+    : `<option value="">No stock items yet — add in Stock tab</option>`;
   if (prevVal && state.products.some(p => p.name === prevVal)) select.value = prevVal;
   renderBargainChips();
 
@@ -471,19 +483,21 @@ function renderAll() {
   `).join("");
 
   // Stock table
-  document.getElementById("stockTable").innerHTML = state.products.map(p => {
-    const isLow = p.qty <= 5;
-    return `
-      <tr>
-        <td>${p.name}</td>
-        <td>${hideProfit ? "🔒" : "KES " + p.cost}</td>
-        <td>KES ${p.price}</td>
-        <td>${p.qty}</td>
-        <td><span class="badge ${isLow ? "low" : "ok"}">${isLow ? "Low Stock" : "In Stock"}</span></td>
-        <td><button onclick="restockItem(${p.id}, 5)">+5 Restock</button></td>
-      </tr>
-    `;
-  }).join("");
+  document.getElementById("stockTable").innerHTML = state.products.length
+    ? state.products.map(p => {
+        const isLow = p.qty <= 5;
+        return `
+          <tr>
+            <td>${p.name}</td>
+            <td>${hideProfit ? "🔒" : "KES " + p.cost}</td>
+            <td>KES ${p.price}</td>
+            <td>${p.qty}</td>
+            <td><span class="badge ${isLow ? "low" : "ok"}">${isLow ? "Low Stock" : "In Stock"}</span></td>
+            <td><button onclick="restockItem(${p.id}, 5)">+5 Restock</button></td>
+          </tr>
+        `;
+      }).join("")
+    : `<tr><td colspan="6" style="color:var(--muted)">No stock items yet. Add your first item above.</td></tr>`;
 
   // Expenses table
   document.getElementById("expensesTable").innerHTML = state.expenses.map(e => `
@@ -525,10 +539,10 @@ function renderAll() {
 
 renderAll();
 </script>
-  <script>
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js");
-  }
-  </script>
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js");
+}
+</script>
 </body>
-    </html>
+</html>
