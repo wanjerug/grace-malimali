@@ -1,11 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  
   <link rel="manifest" href="./manifest.json">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Grace Mali Mali — Kenyan Retail POS & Profit Suite</title>
+  <title>Grace Mali Mali — Kenyan Retail POS &amp; Profit Suite</title>
   <style>
     :root {
       --bg-dark: #090d16;
@@ -43,6 +42,7 @@
     button.primary { background: var(--accent); color: #052e16; border: none; }
     button.warn { background: var(--warn); color: #1c1917; border: none; }
     button.danger { background: var(--danger); color: #fff; border: none; }
+    button.ghost { background: rgba(148, 163, 184, 0.14); color: var(--text); }
     .grid-4 {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 12px; margin-bottom: 16px;
@@ -64,7 +64,8 @@
     .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 12px; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
     .chip { font-size: 0.8rem; padding: 5px 10px; border-radius: 999px; background: rgba(56,189,248,0.15); border: 1px solid rgba(56,189,248,0.35); cursor: pointer; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 0.88rem; }
     th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
     th { color: var(--muted); font-weight: 600; }
     .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
@@ -88,6 +89,9 @@
       <button id="netToggle" onclick="toggleOffline()">🟢 Online</button>
       <button onclick="switchRole()">🔐 Role Switch</button>
       <button onclick="exportData()">💾 Backup JSON</button>
+      <button class="ghost" onclick="triggerRestore()">📂 Restore JSON</button>
+      <button id="resetToggleBtn" class="ghost" onclick="toggleSampleOrBlank()">🧹 Clear Sample Data</button>
+      <input type="file" id="restoreFileInput" accept="application/json,.json" class="hidden" onchange="restoreData(event)" />
     </div>
   </header>
 
@@ -112,11 +116,11 @@
   </div>
 
   <div class="tabs">
-    <button class="active" onclick="showTab('pos', this)">🛒 POS & Sales</button>
-    <button onclick="showTab('stock', this)">📦 Stock & Restock</button>
+    <button class="active" onclick="showTab('pos', this)">🛒 POS &amp; Sales</button>
+    <button onclick="showTab('stock', this)">📦 Stock &amp; Restock</button>
     <button onclick="showTab('expenses', this)">💸 Expenses</button>
     <button onclick="showTab('deni', this)">📒 Deni Ledger</button>
-    <button onclick="showTab('analytics', this)">📊 7-Day & Goal</button>
+    <button onclick="showTab('analytics', this)">📊 7-Day &amp; Goal</button>
   </div>
 
   <!-- POS TAB -->
@@ -145,10 +149,12 @@
     </div>
 
     <h3 style="margin-top:18px;margin-bottom:8px;">Recent Sales</h3>
-    <table>
-      <thead><tr><th>Item</th><th>Qty</th><th>Sold @</th><th>Total</th><th>Est. Profit</th><th>Pay</th></tr></thead>
-      <tbody id="salesTable"></tbody>
-    </table>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Item</th><th>Qty</th><th>Sold @</th><th>Total</th><th>Est. Profit</th><th>Pay</th></tr></thead>
+        <tbody id="salesTable"></tbody>
+      </table>
+    </div>
   </section>
 
   <!-- STOCK TAB -->
@@ -161,10 +167,12 @@
       <input type="number" id="newProdQty" placeholder="Opening Stock" />
       <button class="primary" onclick="addProduct()">+ Add Stock Item</button>
     </div>
-    <table>
-      <thead><tr><th>Item</th><th>Cost</th><th>Default Price</th><th>In Stock</th><th>Status</th><th>Quick Action</th></tr></thead>
-      <tbody id="stockTable"></tbody>
-    </table>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Item</th><th>Cost</th><th>Default Price</th><th>In Stock</th><th>Status</th><th>Quick Action</th></tr></thead>
+        <tbody id="stockTable"></tbody>
+      </table>
+    </div>
   </section>
 
   <!-- EXPENSES TAB -->
@@ -175,24 +183,28 @@
       <input type="number" id="expAmount" placeholder="Amount (KES)" />
       <button class="warn" onclick="addExpense()">Log Expense</button>
     </div>
-    <table>
-      <thead><tr><th>Description</th><th>Amount (KES)</th></tr></thead>
-      <tbody id="expensesTable"></tbody>
-    </table>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Description</th><th>Amount (KES)</th></tr></thead>
+        <tbody id="expensesTable"></tbody>
+      </table>
+    </div>
   </section>
 
   <!-- DENI TAB -->
   <section id="tab-deni" class="panel hidden">
     <h2>Customer Deni (Credit) Ledger</h2>
-    <table>
-      <thead><tr><th>Customer</th><th>Item</th><th>Balance (KES)</th><th>Actions</th></tr></thead>
-      <tbody id="deniTable"></tbody>
-    </table>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Customer</th><th>Item</th><th>Balance (KES)</th><th>Actions</th></tr></thead>
+        <tbody id="deniTable"></tbody>
+      </table>
+    </div>
   </section>
 
   <!-- ANALYTICS TAB -->
   <section id="tab-analytics" class="panel hidden">
-    <h2>Daily Profit Goal & 7-Day Trend</h2>
+    <h2>Daily Profit Goal &amp; 7-Day Trend</h2>
     <div class="form-row" style="margin-top:10px;">
       <input type="number" id="goalInput" placeholder="Set Daily Net Profit Goal (KES)" />
       <button class="primary" onclick="updateGoal()">Save Goal</button>
@@ -205,32 +217,120 @@
 const OWNER_PIN = "2540";
 const STORAGE_KEY = "grace_malimali_v2";
 
-const defaultState = {
-  role: "Owner",
-  offline: false,
-  dailyGoal: 2000,
-  products: [],
-  bargainHistory: {},
-  sales: [],
-  expenses: [],
-  deni: [],
-  lastReceipt: ""
-};
+function daysAgoIso(days) {
+  return new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+}
+
+function createBlankState() {
+  return {
+    role: "Owner",
+    offline: false,
+    dailyGoal: 2000,
+    products: [],
+    bargainHistory: {},
+    sales: [],
+    expenses: [],
+    deni: [],
+    lastReceipt: "",
+    isSampleSeeded: false
+  };
+}
+
+function createSampleState() {
+  const today = daysAgoIso(0);
+  const d1 = daysAgoIso(1);
+  const d2 = daysAgoIso(2);
+  const d3 = daysAgoIso(3);
+  const d4 = daysAgoIso(4);
+
+  return {
+    role: "Owner",
+    offline: false,
+    dailyGoal: 2000,
+    products: [
+      { id: 101, name: "Mara Moja Assorted", cost: 65, price: 100, qty: 24 },
+      { id: 102, name: "Cooking Oil 500ml", cost: 135, price: 170, qty: 4 },
+      { id: 103, name: "Sugar 1kg", cost: 145, price: 180, qty: 18 },
+      { id: 104, name: "Rice 1kg", cost: 120, price: 155, qty: 3 }
+    ],
+    bargainHistory: {
+      "Mara Moja Assorted": [100, 90, 80, 120],
+      "Cooking Oil 500ml": [170, 160, 165],
+      "Sugar 1kg": [180, 175, 170],
+      "Rice 1kg": [155, 150, 145]
+    },
+    sales: [
+      { id: 201, item: "Mara Moja Assorted", qty: 5, price: 90, total: 450, profit: 125, payment: "M-Pesa", customer: "Mama Kevin", date: today },
+      { id: 202, item: "Cooking Oil 500ml", qty: 3, price: 165, total: 495, profit: 90, payment: "Cash", customer: "Walk-in Customer", date: today },
+      { id: 203, item: "Sugar 1kg", qty: 2, price: 180, total: 360, profit: 70, payment: "Deni", customer: "Baba Brian", date: today },
+      { id: 204, item: "Rice 1kg", qty: 8, price: 150, total: 1200, profit: 240, payment: "M-Pesa", customer: "Walk-in Customer", date: d1 },
+      { id: 205, item: "Mara Moja Assorted", qty: 12, price: 100, total: 1200, profit: 420, payment: "Cash", customer: "Walk-in Customer", date: d2 },
+      { id: 206, item: "Sugar 1kg", qty: 6, price: 175, total: 1050, profit: 180, payment: "M-Pesa", customer: "Walk-in Customer", date: d3 },
+      { id: 207, item: "Cooking Oil 500ml", qty: 5, price: 170, total: 850, profit: 175, payment: "Cash", customer: "Walk-in Customer", date: d4 }
+    ],
+    expenses: [
+      { id: 301, desc: "Lunch & Tea", amount: 120, date: today },
+      { id: 302, desc: "Carrier Bags Bundle", amount: 80, date: today }
+    ],
+    deni: [
+      { id: 401, customer: "Baba Brian", item: "Sugar 1kg x2", balance: 360 }
+    ],
+    lastReceipt: "GRACE MALI MALI RECEIPT\nCustomer: Mama Kevin\nItem: Mara Moja Assorted x5\nPrice: KES 90 each\nTotal: KES 450 (M-Pesa)\nThank you for shopping with us!",
+    isSampleSeeded: true
+  };
+}
 
 let state = loadState();
 
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? { ...defaultState, ...JSON.parse(raw) } : structuredClone(defaultState);
+    if (!raw) {
+      const initial = createSampleState();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
+      return initial;
+    }
+    const parsed = JSON.parse(raw);
+    return {
+      ...createBlankState(),
+      ...parsed,
+      products: Array.isArray(parsed.products) ? parsed.products : [],
+      bargainHistory: parsed.bargainHistory && typeof parsed.bargainHistory === "object" ? parsed.bargainHistory : {},
+      sales: Array.isArray(parsed.sales) ? parsed.sales : [],
+      expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
+      deni: Array.isArray(parsed.deni) ? parsed.deni : []
+    };
   } catch {
-    return structuredClone(defaultState);
+    return createSampleState();
   }
 }
 
 function saveState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Ignore storage quota issues in restricted environments
+  }
   renderAll();
+}
+
+function hasAnyData(st) {
+  return (
+    st.products.length > 0 ||
+    st.sales.length > 0 ||
+    st.expenses.length > 0 ||
+    st.deni.length > 0
+  );
+}
+
+function toggleSampleOrBlank() {
+  if (hasAnyData(state)) {
+    state = createBlankState();
+    saveState();
+  } else {
+    state = createSampleState();
+    saveState();
+  }
 }
 
 function showTab(name, btn) {
@@ -325,7 +425,7 @@ function recordSale() {
     profit,
     payment,
     customer,
-    date: new Date().toISOString().slice(0, 10)
+    date: daysAgoIso(0)
   });
 
   if (payment === "Deni") {
@@ -345,6 +445,7 @@ Price: KES ${soldPrice} each
 Total: KES ${total} (${payment})
 Thank you for shopping with us!`;
 
+  state.isSampleSeeded = false;
   document.getElementById("salePrice").dataset.manual = "";
   document.getElementById("saleCustomer").value = "";
   saveState();
@@ -363,6 +464,7 @@ function addProduct() {
   const qty = Number(document.getElementById("newProdQty").value || 0);
   if (!name || price <= 0) return;
   state.products.push({ id: Date.now(), name, cost, price, qty });
+  state.isSampleSeeded = false;
   document.getElementById("newProdName").value = "";
   document.getElementById("newProdCost").value = "";
   document.getElementById("newProdPrice").value = "";
@@ -374,6 +476,7 @@ function restockItem(id, addQty) {
   const p = state.products.find(x => x.id === id);
   if (!p) return;
   p.qty += addQty;
+  state.isSampleSeeded = false;
   saveState();
 }
 
@@ -385,8 +488,9 @@ function addExpense() {
     id: Date.now(),
     desc,
     amount,
-    date: new Date().toISOString().slice(0, 10)
+    date: daysAgoIso(0)
   });
+  state.isSampleSeeded = false;
   document.getElementById("expDesc").value = "";
   document.getElementById("expAmount").value = "";
   saveState();
@@ -407,11 +511,12 @@ function payDeni(id) {
     profit: 0,
     payment: "M-Pesa",
     customer: entry.customer,
-    date: new Date().toISOString().slice(0, 10)
+    date: daysAgoIso(0)
   });
   if (entry.balance === 0) {
     state.deni = state.deni.filter(d => d.id !== id);
   }
+  state.isSampleSeeded = false;
   saveState();
 }
 
@@ -427,12 +532,45 @@ function exportData() {
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `grace-malimali-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.download = `grace-malimali-backup-${daysAgoIso(0)}.json`;
   a.click();
 }
 
+function triggerRestore() {
+  const input = document.getElementById("restoreFileInput");
+  if (input) input.click();
+}
+
+function restoreData(event) {
+  const file = event.target && event.target.files && event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result || "{}"));
+      state = {
+        ...createBlankState(),
+        ...parsed,
+        products: Array.isArray(parsed.products) ? parsed.products : [],
+        bargainHistory: parsed.bargainHistory && typeof parsed.bargainHistory === "object" ? parsed.bargainHistory : {},
+        sales: Array.isArray(parsed.sales) ? parsed.sales : [],
+        expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
+        deni: Array.isArray(parsed.deni) ? parsed.deni : [],
+        isSampleSeeded: false
+      };
+      saveState();
+      alert("Backup restored successfully.");
+    } catch {
+      alert("Could not read backup file. Please choose a valid JSON backup.");
+    } finally {
+      event.target.value = "";
+    }
+  };
+  reader.readAsText(file);
+}
+
 function renderAll() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = daysAgoIso(0);
   const todaySales = state.sales.filter(s => s.date === today);
   const todayExp = state.expenses.filter(e => e.date === today);
 
@@ -454,6 +592,11 @@ function renderAll() {
   document.getElementById("modeBanner").textContent =
     `Offline-First Retail POS • ${state.role} Mode${state.offline ? " • Local Queue Active" : ""}`;
 
+  const resetBtn = document.getElementById("resetToggleBtn");
+  if (resetBtn) {
+    resetBtn.textContent = hasAnyData(state) ? "🧹 Clear Sample Data" : "✨ Load Sample Data";
+  }
+
   // Product dropdown
   const select = document.getElementById("saleItem");
   const prevVal = select.value;
@@ -468,20 +611,25 @@ function renderAll() {
   if (state.lastReceipt) {
     receiptArea.classList.remove("hidden");
     document.getElementById("receiptText").textContent = state.lastReceipt;
+  } else {
+    receiptArea.classList.add("hidden");
+    document.getElementById("receiptText").textContent = "";
   }
 
   // Sales table (hide profit in Attendant mode)
   const hideProfit = state.role === "Attendant";
-  document.getElementById("salesTable").innerHTML = state.sales.slice(0, 15).map(s => `
-    <tr>
-      <td>${s.item}</td>
-      <td>${s.qty}</td>
-      <td>KES ${s.price}</td>
-      <td>KES ${s.total.toLocaleString()}</td>
-      <td>${hideProfit ? "🔒" : "KES " + s.profit.toLocaleString()}</td>
-      <td>${s.payment}</td>
-    </tr>
-  `).join("");
+  document.getElementById("salesTable").innerHTML = state.sales.length
+    ? state.sales.slice(0, 15).map(s => `
+        <tr>
+          <td>${s.item}</td>
+          <td>${s.qty}</td>
+          <td>KES ${s.price}</td>
+          <td>KES ${s.total.toLocaleString()}</td>
+          <td>${hideProfit ? "🔒" : "KES " + s.profit.toLocaleString()}</td>
+          <td>${s.payment}</td>
+        </tr>
+      `).join("")
+    : `<tr><td colspan="6" style="color:var(--muted)">No sales recorded yet.</td></tr>`;
 
   // Stock table
   document.getElementById("stockTable").innerHTML = state.products.length
@@ -501,9 +649,11 @@ function renderAll() {
     : `<tr><td colspan="6" style="color:var(--muted)">No stock items yet. Add your first item above.</td></tr>`;
 
   // Expenses table
-  document.getElementById("expensesTable").innerHTML = state.expenses.map(e => `
-    <tr><td>${e.desc}</td><td>KES ${e.amount.toLocaleString()}</td></tr>
-  `).join("");
+  document.getElementById("expensesTable").innerHTML = state.expenses.length
+    ? state.expenses.map(e => `
+        <tr><td>${e.desc}</td><td>KES ${e.amount.toLocaleString()}</td></tr>
+      `).join("")
+    : `<tr><td colspan="2" style="color:var(--muted)">No expenses logged yet.</td></tr>`;
 
   // Deni table
   document.getElementById("deniTable").innerHTML = state.deni.length
@@ -521,7 +671,7 @@ function renderAll() {
   const svg = document.getElementById("chartSvg");
   const days = [];
   for (let i = 6; i >= 0; i--) {
-    const d = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
+    const d = daysAgoIso(i);
     const dayTotal = state.sales.filter(s => s.date === d).reduce((a, b) => a + b.total, 0);
     days.push({ label: d.slice(5), val: dayTotal });
   }
@@ -541,8 +691,10 @@ function renderAll() {
 renderAll();
 </script>
 <script>
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js");
+if ("serviceWorker" in navigator && window.location.protocol.startsWith("http")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
 }
 </script>
 </body>
